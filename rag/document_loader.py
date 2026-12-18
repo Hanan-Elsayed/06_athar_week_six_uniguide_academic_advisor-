@@ -62,6 +62,14 @@ def _table_to_text(table: Table) -> str:
     return "\n".join(rows_text)
 
 
+def _heading_level(style_name: str) -> int:
+    """'Heading 2' -> 2, 'Title' -> 0, a heading style with no number -> 1."""
+    if style_name.lower() == "title":
+        return 0
+    digits = "".join(ch for ch in style_name if ch.isdigit())
+    return int(digits) if digits else 1
+
+
 def load_docx(file_path: str, source_name: str | None = None) -> LoadedDocument:
     """
     Read a .docx file and return a LoadedDocument made of DocSection
@@ -74,6 +82,9 @@ def load_docx(file_path: str, source_name: str | None = None) -> LoadedDocument:
 
     current_heading = "Introduction"
     current_text_parts: List[str] = []
+    # Heading path by level, e.g. {1: "5. Sample Semester Plan", 2: "Semester 1"},
+    # so a sub-heading keeps its parent: "5. Sample Semester Plan > Semester 1".
+    heading_path: dict[int, str] = {}
 
     def flush():
         text = "\n".join(p for p in current_text_parts if p.strip())
@@ -89,7 +100,10 @@ def load_docx(file_path: str, source_name: str | None = None) -> LoadedDocument:
             if style_name.lower().startswith("heading") or style_name.lower() == "title":
                 # New section starts here.
                 flush()
-                current_heading = text
+                level = _heading_level(style_name)
+                heading_path = {lvl: h for lvl, h in heading_path.items() if lvl < level}
+                heading_path[level] = text
+                current_heading = " > ".join(heading_path[lvl] for lvl in sorted(heading_path))
                 current_text_parts = []
             else:
                 current_text_parts.append(text)

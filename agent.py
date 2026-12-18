@@ -73,14 +73,24 @@ def run_agent_turn(
     model = chat_model_name()
     tool_trace: List[Dict[str, Any]] = []
 
+    # Some newer models only allow function tools on chat-completions when
+    # reasoning is off (REASONING_EFFORT=none). Older models reject the
+    # parameter entirely, so it is only sent when set in .env.
+    extra: Dict[str, Any] = {}
+    reasoning_effort = os.environ.get("REASONING_EFFORT", "").strip()
+    if reasoning_effort:
+        extra["reasoning_effort"] = reasoning_effort
+
     for _ in range(MAX_TOOL_ITERATIONS):
         response = client.chat.completions.create(
             model=model,
-            messages=messages,
+            messages=_api_messages(messages),
             tools=TOOL_SPECS,
             tool_choice="auto",
             temperature=temperature,
-            max_tokens=max_tokens,
+            # Newer OpenAI models reject the old "max_tokens" name.
+            max_completion_tokens=max_tokens,
+            **extra,
         )
         choice = response.choices[0]
         assistant_message = choice.message
@@ -119,6 +129,16 @@ def run_agent_turn(
         "reply": "I'm having trouble completing that request right now. Could you rephrase your question?",
         "tool_calls": tool_trace,
     }
+
+
+_API_MESSAGE_KEYS = {"role", "content", "name", "tool_calls", "tool_call_id"}
+
+
+def _api_messages(messages: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Copy the history keeping only the fields the chat API accepts.
+    The UI stores extra keys on messages (e.g. "sources" for display);
+    those must not be sent to the model."""
+    return [{k: v for k, v in m.items() if k in _API_MESSAGE_KEYS} for m in messages]
 
 
 def _assistant_message_to_dict(message) -> Dict[str, Any]:

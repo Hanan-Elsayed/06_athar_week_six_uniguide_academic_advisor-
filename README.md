@@ -39,6 +39,8 @@ uniguide/
 │   ├── embeddings.py       # OpenAI embeddings wrapper
 │   └── retrieval.py        # In-memory vector store + cosine-similarity search
 ├── data/                   # Sample document + saved index (data/index/)
+├── screenshots/            # Screenshots of the working app
+├── .streamlit/config.toml  # UI theme (purple)
 ├── .env.example            # Variable names only, no real keys
 ├── .env                    # Local secrets (NOT committed — see .gitignore)
 └── requirements.txt
@@ -67,7 +69,13 @@ uniguide/
    OPENAI_BASE_URL=https://api.openai.com/v1
    CHAT_MODEL=gpt-6-luna          # or any chat model your key has access to
    EMBEDDING_MODEL=text-embedding-3-small
+   REASONING_EFFORT=none          # required for gpt-6-luna; leave empty for models like gpt-4o-mini
    ```
+
+   `gpt-6-luna` only allows function tools on the chat-completions endpoint
+   when reasoning is turned off, which is what `REASONING_EFFORT=none` does.
+   Models that do not support reasoning reject this parameter, so leave it
+   empty for them.
 
    `.env` is in `.gitignore` and must never be committed. `.env.example`
    contains variable names only.
@@ -94,7 +102,7 @@ uniguide/
      Academic Advising Office.
    - "Hello, my name is Sara. I am a second-year student." → Emma responds
      naturally and remembers this for the rest of the conversation.
-3. Expand **"🔧 Tool activity"** under any answer to see which tool was
+3. Expand **"Tool activity (debug)"** under any answer to see which tool was
    called, with what arguments, and what it returned — useful for
    demonstrating the agent's decision process.
 4. Click **"New Conversation"** to clear the chat history (the document

@@ -43,6 +43,10 @@ class VectorStore:
             self.vectors = np.vstack([self.vectors, new_vectors])
         self.chunks.extend(chunks)
 
+    def source_names(self) -> List[str]:
+        """Names of the documents in the index, in the order they were added."""
+        return list(dict.fromkeys(c.source for c in self.chunks))
+
     def is_empty(self) -> bool:
         return len(self.chunks) == 0
 

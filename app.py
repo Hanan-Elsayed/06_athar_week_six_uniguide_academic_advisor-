@@ -21,7 +21,7 @@ from rag.retrieval import VectorStore
 
 load_dotenv()
 
-st.set_page_config(page_title="UniGuide - Academic Advisor", page_icon="🎓")
+st.set_page_config(page_title="UniGuide - Academic Advisor", page_icon=None)
 
 INDEX_DIR = os.path.join("data", "index")
 
@@ -41,7 +41,9 @@ if "vector_store" not in st.session_state:
     st.session_state.vector_store = VectorStore.load(INDEX_DIR)
 
 if "indexed_files" not in st.session_state:
-    st.session_state.indexed_files = []
+    # Documents already in a saved index count as indexed, so they are
+    # listed in the sidebar and not embedded a second time on re-upload.
+    st.session_state.indexed_files = st.session_state.vector_store.source_names()
 
 
 # ---------------------------------------------------------------------------
@@ -49,7 +51,7 @@ if "indexed_files" not in st.session_state:
 # ---------------------------------------------------------------------------
 
 with st.sidebar:
-    st.header("⚙️ Settings")
+    st.header("Settings")
 
     new_system_prompt = st.text_area(
         "System prompt",
@@ -66,12 +68,12 @@ with st.sidebar:
     temperature = st.slider("Temperature", min_value=0.0, max_value=1.5, value=0.3, step=0.1)
     max_tokens = st.slider("Max output tokens", min_value=100, max_value=1500, value=500, step=50)
 
-    if st.button("🆕 New Conversation", use_container_width=True):
+    if st.button("New Conversation", use_container_width=True):
         st.session_state.messages = new_conversation(st.session_state.system_prompt)
         st.rerun()
 
     st.divider()
-    st.subheader("📄 Knowledge base")
+    st.subheader("Knowledge base")
 
     uploaded_file = st.file_uploader(
         "Upload a university document (.docx)", type=["docx", "txt"]
@@ -107,7 +109,7 @@ with st.sidebar:
 # Main chat area
 # ---------------------------------------------------------------------------
 
-st.title("🎓 UniGuide")
+st.title("UniGuide")
 st.caption("Ask Emma, your academic advisor, about policies, courses, prerequisites, or your GPA.")
 
 # Render existing history (skip the system message).
@@ -121,7 +123,7 @@ for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
         for source in message.get("sources", []):
-            st.caption(f"📎 Source: {source['source']} — {source['section']}")
+            st.caption(f"Source: {source['source']} — {source['section']}")
 
 user_input = st.chat_input("Ask a question, e.g. 'What is the attendance requirement?'")
 
@@ -152,9 +154,9 @@ if user_input:
                     sources.append({"source": r["source"], "section": r["section"]})
 
         for source in sources:
-            st.caption(f"📎 Source: {source['source']} — {source['section']}")
+            st.caption(f"Source: {source['source']} — {source['section']}")
 
-        with st.expander("🔧 Tool activity (debug)"):
+        with st.expander("Tool activity (debug)"):
             if result["tool_calls"]:
                 for call in result["tool_calls"]:
                     st.json(call)
